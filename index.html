@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Grabovoi | Sayıların Gücü</title>
+  <meta name="description" content="Grabovoi sacred number codes for manifestation in 4 languages."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+  <div class="bg-canvas">
+    <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+    <div class="floating-numbers" id="floatingNumbers"></div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-symbol">∞</span>
+        <div class="logo-text">
+          <span class="logo-title">Grabovoi</span>
+          <span class="logo-sub" id="appSubTitle">Sayıların Gücü</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="lang-switcher">
+          <button class="lang-btn active" data-lang="tr">🇹🇷 TR</button>
+          <button class="lang-btn" data-lang="en">🇬🇧 EN</button>
+          <button class="lang-btn" data-lang="es">🇪🇸 ES</button>
+          <button class="lang-btn" data-lang="de">🇩🇪 DE</button>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-num" id="totalCount">0</span>
+          <span class="stat-label" id="statLabel">Sayı</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PAGE NAVIGATION -->
+  <nav class="page-nav" id="pageNav"></nav>
+
+  <!-- DAILY NUMBER BANNER -->
+  <div class="daily-banner" id="dailyBanner"></div>
+
+  <!-- ═══ PAGE: NUMBERS ═══ -->
+  <div id="page-numbers" class="page-section">
+    <section class="hero">
+      <div class="hero-content">
+        <div class="badge" id="heroBadge">✦ Grigori Grabovoi Sistemi</div>
+        <h1 class="hero-title" id="heroTitle">
+          <span id="heroT1">Sayılarla </span><span class="gradient-text" id="heroAccent">Dönüşüm</span><br/><span id="heroTitle2">Başlıyor</span>
+        </h1>
+        <p class="hero-desc" id="heroDesc">Her sayının kendine özgü bir titreşimi ve rengi vardır.</p>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" class="search-input" placeholder="Amaç veya sayı ile ara…" autocomplete="off"/>
+          <button class="search-clear" id="searchClear">✕</button>
+        </div>
+        <div class="categories" id="categories"></div>
+      </div>
+    </section>
+    <div class="info-banner">
+      <div class="info-banner-inner">
+        <div class="info-icon">💡</div>
+        <p id="infoText">Sayıyı görselleştirin ya da sesli tekrarlayın. <strong>Kopyala</strong> → aktivasyon deneyimini yaşayın!</p>
+      </div>
+    </div>
+    <section class="howto-section">
+      <div class="howto-inner">
+        <div class="howto-header">
+          <h2 class="howto-title" id="howtoTitle">Grabovoi Sayıları Nasıl Kullanılır?</h2>
+          <p class="howto-subtitle" id="howtoSubtitle">Sayıların enerjisini günlük hayatınıza entegre edin</p>
+        </div>
+        <div class="howto-about" id="howtoAbout"></div>
+        <div class="howto-grid" id="howtoGrid"></div>
+      </div>
+    </section>
+    <main class="main">
+      <div class="results-header" id="resultsHeader"></div>
+      <div class="grid" id="numbersGrid"></div>
+      <div class="empty-state" id="emptyState" style="display:none">
+        <span class="empty-icon">🔭</span>
+        <h3 id="emptyTitle">Sonuç bulunamadı</h3>
+        <p id="emptyDesc">Farklı bir arama terimi deneyin.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- ═══ PAGE: BIRTH ═══ -->
+  <div id="page-birth" class="page-section hidden"></div>
+
+  <!-- ═══ PAGE: ANGELS ═══ -->
+  <div id="page-angels" class="page-section hidden"></div>
+
+  <!-- ═══ PAGE: ZODIAC ═══ -->
+  <div id="page-zodiac" class="page-section hidden"></div>
+
+  <!-- ═══ PAGE: FAVORITES ═══ -->
+  <div id="page-favorites" class="page-section hidden"></div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span class="footer-symbol">∞</span>
+      <p id="footerTagline">Grigori Grabovoi'nin evrensel sayı sistemi.</p>
+      <p class="footer-note" id="footerNote">Sayılar tüm dillerde aynı titreşimi taşır.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- DETAIL MODAL -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modalClose">✕</button>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- ACTIVATION MODAL -->
+  <div class="activation-overlay" id="activationOverlay">
+    <div class="activation-modal" id="activationModal">
+      <button class="activation-close" id="activationClose">✕</button>
+      <div class="activation-body" id="activationBody"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="data2.js"></script>
+  <script src="app.js"></script>
+  <script src="features.js"></script>
+</body>
+</html>
