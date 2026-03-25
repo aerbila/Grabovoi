@@ -1,4 +1,47 @@
 'use strict';
+
+// ── UTILS: FUN & INTERACTIVE (Phase 4)
+function createParticles(x,y,col){
+  for(let i=0;i<12;i++){
+    const p=document.createElement('div');
+    const shape=['circle','square','triangle'][Math.floor(Math.random()*3)];
+    p.className=`particle ${shape}`;
+    const size=Math.random()*8+4;
+    const angle=Math.random()*Math.PI*2;
+    const dist=Math.random()*100+50;
+    const destX=Math.cos(angle)*dist;
+    const destY=Math.sin(angle)*dist;
+    p.style.cssText=`left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${col||'#fff'};--p-dest:translate(${destX}px,${destY}px) rotate(${Math.random()*360}deg);animation:particleFade 0.8s ease-out forwards`;
+    if(shape==='triangle'){
+      p.style.background='none';
+      p.style.borderLeft=`${size/2}px solid transparent`;
+      p.style.borderRight=`${size/2}px solid transparent`;
+      p.style.borderBottom=`${size}px solid ${col||'#fff'}`;
+    }
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),800);
+  }
+}
+
+function animateValue(id,start,end,duration){
+  const el=document.getElementById(id);
+  if(!el)return;
+  const range=end-start;
+  let current=start;
+  const step=range/(duration/16);
+  const timer=setInterval(()=>{
+    current+=step;
+    if((step>0&&current>=end)||(step<0&&current<=end)){
+      el.textContent=end;
+      el.classList.add('pop');
+      setTimeout(()=>el.classList.remove('pop'),300);
+      clearInterval(timer);
+    }else{
+      el.textContent=Math.floor(current);
+    }
+  },16);
+}
+
 // ── STATE
 let LANG='tr';
 
@@ -140,8 +183,8 @@ const searchInput=$('searchInput'),searchClear=$('searchClear'),categoriesEl=$('
   gridEl=$('numbersGrid'),emptyEl=$('emptyState'),resultsHdr=$('resultsHeader'),
   totalCount=$('totalCount'),toast=$('toast'),
   modalOverlay=$('modalOverlay'),modalBody=$('modalBody'),modalClose=$('modalClose'),
-  actOverlay=$('activationOverlay'),actBody=$('activationBody'),actClose=$('activationClose'),
-  floatingNums=$('floatingNumbers');
+  actOverlay=$('activationOverlay'),actModal=$('activationModal'),actBody=$('activationBody'),actClose=$('activationClose'),
+  floatingNums=$('floatingNumbers'),portalFlash=$('portalFlash');
 
 // ── HELPERS
 const t=()=>I18N[LANG];
@@ -292,12 +335,12 @@ function buildCard(item,idx){
     </div>`;
   el.querySelector('.copy-btn').addEventListener('click',e=>{
     e.stopPropagation();addRipple(el,e);
+    createParticles(e.clientX,e.clientY,getComputedStyle(document.documentElement).getPropertyValue('--violet'));
     copyAndActivate(item,el.querySelector('.copy-btn'));
   });
   el.querySelector('.detail-btn').addEventListener('click',e=>{e.stopPropagation();openDetail(item);});
   const favBtn=el.querySelector('.fav-btn');
   if(favBtn)favBtn.addEventListener('click',e=>{e.stopPropagation();if(typeof toggleFav==='function')toggleFav(item.id);});
-  el.addEventListener('click',()=>openDetail(item));
   return el;
 }
 
@@ -326,7 +369,7 @@ function copyAndActivate(item,btn){
   if(btn){btn.textContent=t().copied;btn.classList.add('copied');
     setTimeout(()=>{btn.textContent=t().copy;btn.classList.remove('copied');},2200);}
   showToast(`${t().toast}: ${num}`);
-  setTimeout(()=>openActivation(item),300);
+  openActivation(item);
 }
 
 // ── DETAIL MODAL
@@ -369,23 +412,37 @@ function drawMandala(canvas,numStr){
   const W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,R=W*.36;
   const digits=numStr.replace(/\D/g,'').split('').map(Number);
   let time=0,raf;
+  let mouseX=cx,mouseY=cy;
+
+  canvas.onmousemove=(e)=>{
+    const r=canvas.getBoundingClientRect();
+    mouseX=e.clientX-r.left;mouseY=e.clientY-r.top;
+  };
 
   function ptFor(d,r){
     const a=(d/10)*Math.PI*2-Math.PI/2;
-    return{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)};
+    // Mouse interaction drift
+    const dx=mouseX-cx,dy=mouseY-cy;
+    const dist=Math.sqrt(dx*dx+dy*dy)/cx;
+    const offX=dx*dist*0.08,offY=dy*dist*0.08;
+    return{x:cx+r*Math.cos(a)+offX,y:cy+r*Math.sin(a)+offY};
   }
 
   const LINE_COLORS=['#f0c060','#a78bfa','#22d3ee','#34d399','#f472b6','#fb923c','#60a5fa','#e879f9','#86efac','#fbbf24'];
 
   function draw(){
     ctx.clearRect(0,0,W,H);
+    const dx=mouseX-cx,dy=mouseY-cy;
+    const dist=Math.sqrt(dx*dx+dy*dy)/cx;
+    const offX=dx*dist*0.08,offY=dy*dist*0.08;
+
     // Outer glow ring
-    const grad=ctx.createRadialGradient(cx,cy,R*.8,cx,cy,R*1.1);
+    const grad=ctx.createRadialGradient(cx+offX,cy+offY,R*.8,cx+offX,cy+offY,R*1.1);
     grad.addColorStop(0,'rgba(139,92,246,0)');grad.addColorStop(1,'rgba(139,92,246,0.06)');
-    ctx.beginPath();ctx.arc(cx,cy,R*1.05,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();
+    ctx.beginPath();ctx.arc(cx+offX,cy+offY,R*1.05,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();
 
     // Draw circle
-    ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);
+    ctx.beginPath();ctx.arc(cx+offX,cy+offY,R,0,Math.PI*2);
     ctx.strokeStyle='rgba(139,92,246,0.25)';ctx.lineWidth=1;ctx.stroke();
 
     // Draw digit nodes
@@ -404,18 +461,16 @@ function drawMandala(canvas,numStr){
       const pa=ptFor(a,R),pb=ptFor(b,R);
       const alpha=0.3+0.2*Math.sin(time+i*.5);
       ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);
-      ctx.strokeStyle=LINE_COLORS[a].replace(')',`,${alpha})`).replace('rgb','rgba').replace('#','rgba(')+'80';
-      // Use simple color approach
       ctx.strokeStyle=`rgba(167,139,250,${alpha})`;
       ctx.lineWidth=1.5;ctx.stroke();
     }
 
     // Pulsing center
     const pulse=0.5+0.5*Math.sin(time*1.5);
-    const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.25);
+    const cg=ctx.createRadialGradient(cx+offX,cy+offY,0,cx+offX,cy+offY,R*.25);
     cg.addColorStop(0,`rgba(139,92,246,${.15+.1*pulse})`);
     cg.addColorStop(1,'rgba(139,92,246,0)');
-    ctx.beginPath();ctx.arc(cx,cy,R*.25,0,Math.PI*2);ctx.fillStyle=cg;ctx.fill();
+    ctx.beginPath();ctx.arc(cx+offX,cy+offY,R*.25,0,Math.PI*2);ctx.fillStyle=cg;ctx.fill();
 
     // Animated particle along path
     const pIdx=Math.floor(time*2)%(digits.length-1);
@@ -444,11 +499,27 @@ function openActivation(item){
   const chakColor=CHAKRA_COLORS[Math.min(math.root,9)];
   const reduction=math.steps.join(' → ');
 
+  // Portal Flash Effect (Phase 4)
+  portalFlash.classList.remove('active');
+  void portalFlash.offsetWidth; // Trigger reflow
+  portalFlash.classList.add('active');
+
   actBody.innerHTML=`
-    <div class="act-header">
-      <div class="act-title">${x.actT}</div>
-      <div class="act-sub">${x.actS}</div>
+    <div class="act-header" style="text-align:center;margin-bottom:25px">
+      <div class="badge" style="background:var(--violet);color:#fff;margin-bottom:10px;padding:4px 12px;font-size:10px;letter-spacing:1px">${item.category.toUpperCase()} ACTIVATION</div>
+      <h2 class="act-title" style="font-size:24px;margin-bottom:4px;background:linear-gradient(to right, #fff, var(--violet-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent">${item.t[LANG]||item.t.tr}</h2>
+      <div id="syncLabelText" style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);letter-spacing:2px;font-weight:bold;margin-top:8px">ANALYZING FREQUENCY...</div>
     </div>
+
+    <!-- Sync Bar (Phase 4) -->
+    <div class="sync-container" style="background:rgba(255,255,255,0.02);border-radius:12px;padding:15px;margin-bottom:25px;border:1px solid rgba(139,92,246,0.1)">
+      <div class="sync-label-row">
+        <span class="sync-label" style="opacity:0.7">Energy Synchronization</span>
+        <span class="sync-percent" id="syncPercent">0%</span>
+      </div>
+      <div class="sync-bar-bg"><div class="sync-bar-fill" id="syncFill"></div></div>
+    </div>
+
     <div class="act-number-display">${item.number}</div>
     <div class="act-layout">
       <div class="mandala-wrap">
@@ -457,25 +528,61 @@ function openActivation(item){
       </div>
       <div class="math-panel">
         <div class="math-title">${x.mathT}</div>
-        <div class="math-row"><span class="math-label">${x.dCount}</span><span class="math-value">${math.count}</span></div>
-        <div class="math-row"><span class="math-label">${x.dSum}</span><span class="math-value">${math.sum}</span></div>
+        <div class="math-row"><span class="math-label">${x.dCount}</span><span class="math-value" id="valDigits">0</span></div>
+        <div class="math-row"><span class="math-label">${x.dSum}</span><span class="math-value" id="valSum">0</span></div>
         <div class="math-row" style="flex-direction:column;align-items:flex-start;gap:4px">
-          <div style="display:flex;justify-content:space-between;width:100%"><span class="math-label">${x.nRoot}</span><span class="math-value">${math.root}</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%"><span class="math-label">${x.nRoot}</span><span class="math-value" id="valRoot">0</span></div>
           <div class="math-root-steps">${reduction}</div>
         </div>
-        <div class="math-row"><span class="math-label">${x.domD}</span><span class="math-value">${math.domD}</span></div>
+        <div class="math-row"><span class="math-label">${x.domD}</span><span class="math-value" id="valDom">0</span></div>
         <div class="math-row"><span class="math-label">${x.chakL}</span>
           <span class="chakra-badge" style="background:${chakColor}22;color:${chakColor};border:1px solid ${chakColor}55">${chakra}</span></div>
       </div>
     </div>
-    <div>
-      <div class="act-tips-title">${x.howAct}</div>
-      <div class="act-tips">${x.tips.map(tip=>`<div class="act-tip-item">${tip}</div>`).join('')}</div>
-    </div>`;
+    <h3 class="act-tips-title">✨ ${x.actTipsTitle}</h3>
+    <div class="act-tips">
+      ${x.actTips.map(tip=>`<div class="act-tip-item">${tip}</div>`).join('')}
+    </div>
+
+    <!-- Activation Extras (Phase 2+4) -->
+    <div class="act-extra">
+      <div class="act-extras-row">
+        <button class="freq-btn" id="freqPlayBtn" onclick="toggleFrequency(${SOLFEGGIO[math.root]})">
+          ${I18N_EXT[LANG].playFreq}
+        </button>
+        <button class="fav-btn-lg ${isFav(item.id)?'active':''}" data-fav="${item.id}" onclick="toggleFav(${item.id})">
+          ${isFav(item.id)?'💛':'⭐'}
+        </button>
+      </div>
+      <div class="freq-label" style="margin-top:10px">${I18N_EXT[LANG].freqLabel}: <strong>${SOLFEGGIO[math.root]} Hz</strong></div>
+    </div>
+  `;
 
   actOverlay.classList.add('open');document.body.style.overflow='hidden';
   if(stopMandala)stopMandala();
   stopMandala=drawMandala(document.getElementById('mandalaCanvas'),item.number);
+
+  // Trigger Fun Animations (Phase 4)
+  setTimeout(()=>{
+    const fill=document.getElementById('syncFill');
+    if(!fill)return;
+    fill.style.width='100%';
+    let p=0;
+    const pTimer=setInterval(()=>{
+      p+=2;
+      const pct=document.getElementById('syncPercent');
+      if(pct)pct.textContent=p+'%';
+      if(p>=100){
+        clearInterval(pTimer);
+        const sl=document.getElementById('syncLabelText');
+        if(sl)sl.textContent='FREQUENCY ESTABLISHED';
+        animateValue('valDigits',0,math.count,600);
+        animateValue('valSum',0,math.sum,800);
+        animateValue('valRoot',0,math.root,1000);
+        animateValue('valDom',0,math.domD,1200);
+      }
+    },20);
+  },100);
 }
 
 function closeActivation(){

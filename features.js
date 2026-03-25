@@ -141,12 +141,15 @@ function showDailyBanner(){
         <div class="daily-num">${pick.number}</div>
         <div class="daily-name">${pick.t[LANG]||pick.t.tr}</div>
       </div>
-      <button class="daily-copy" onclick="copyDailyNumber('${pick.number}')">📋</button>
+      <button class="daily-copy" onclick="copyDailyNumber(${pick.id})">📋</button>
     </div>`;
 }
-window.copyDailyNumber=function(num){
-  navigator.clipboard.writeText(num).catch(()=>{});
-  showToast('✨ '+num);
+window.copyDailyNumber=function(id){
+  const item=NUMBERS.find(n=>n.id===id);
+  if(!item)return;
+  navigator.clipboard.writeText(item.number).catch(()=>{});
+  showToast('✨ '+item.number);
+  if(window.openActivation)window.openActivation(item);
 };
 
 // ── BIRTH CALCULATOR PAGE
@@ -225,8 +228,10 @@ function angelCard(a,li,x){
   </div>`;
 }
 window.copyTag=function(num){
+  const item=NUMBERS.find(n=>n.number.replace(/\s/g,'')===num.replace(/\s/g,''));
   navigator.clipboard.writeText(num).catch(()=>{});
   showToast('✨ '+num);
+  if(item&&window.openActivation)window.openActivation(item);
 };
 
 // ── ZODIAC PAGE
@@ -320,30 +325,6 @@ function updateSoundBtn(){
 }
 window.toggleFrequency=function(hz){isPlaying?stopFrequency():playFrequency(hz);};
 
-// ── PATCH ACTIVATION MODAL to add sound button + fav button
-const _origOpenActivation=window._origOpenActivation||null;
-// Extend display of frequency info in activation modal
-function patchActivationForSound(item,root){
-  const actBody=document.getElementById('activationBody');
-  if(!actBody)return;
-  const hz=SOLFEGGIO[Math.min(root,9)];
-  const x=tx();
-  // Add sound + fav section at the bottom
-  const ext=document.createElement('div');
-  ext.className='act-extra';
-  ext.innerHTML=`
-    <div class="act-extras-row">
-      <button class="freq-btn" id="freqPlayBtn" onclick="toggleFrequency(${hz})">
-        ${x.playFreq}
-      </button>
-      <span class="freq-label">${x.freqLabel}: <strong>${hz} Hz</strong></span>
-      <button class="fav-btn-lg ${isFav(item.id)?'active':''}" data-fav="${item.id}" onclick="toggleFav(${item.id})">
-        ${isFav(item.id)?'💛':'⭐'}
-      </button>
-    </div>`;
-  actBody.appendChild(ext);
-}
-
 // ── LANG REFRESH for feature pages
 function refreshFeatureI18N(){
   buildNav();
@@ -358,16 +339,6 @@ function initFeatures(){
   document.querySelectorAll('.lang-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{setTimeout(refreshFeatureI18N,0);});
   });
-  // Overload openActivation to also add sound/fav
-  const origOpen=window.openActivation;
-  if(origOpen){
-    window.openActivation=function(item){
-      stopFrequency();
-      origOpen(item);
-      const math=analyzeNumber(item.number);
-      patchActivationForSound(item,math.root);
-    };
-  }
 }
 
 document.addEventListener('DOMContentLoaded',initFeatures);
